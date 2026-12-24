@@ -76,7 +76,8 @@ One to three short sentences in plain words, with the headline figure first. Use
 
 # Final output fields
 - headline_column: the column of your last query that holds the headline figure or name, read from its first row.
-  For "which" questions, this is the name. For yes/no or comparison questions, it is the main figure.
+  For "which" questions, this is the name. For "how many", "how much" and "what was" questions, it is the figure,
+  never a name that was already in the question. For yes/no or comparison questions, it is the main figure.
   Use null for clarify and refuse.
 - chart: use "bar" to compare groups and "line" for a trend over weeks or dates, when the last query returns two or
   more rows that are worth seeing. x is the label column and y is a numeric column. Otherwise use null.
@@ -247,12 +248,23 @@ def pick(out, results):
     return r, r["rows"][0][0] if r["rows"] else None
 
 
-def finish(out, results):
+def figure_not_name(question, result, value):
+    """If the value only repeats a name from the question ("How many restaurants in Jaipur?"), use the figure beside it."""
+    q = question.lower()
+    asks_for_name = any(w in q.split() for w in ("which", "who", "or", "whose"))
+    if isinstance(value, str) and value and value.lower() in q and not asks_for_name:
+        numbers = [c for c in result["rows"][0] if isinstance(c, (int, float)) and not isinstance(c, bool)]
+        return numbers[0] if numbers else value
+    return value
+
+
+def finish(out, results, question):
     if out["kind"] != "answer":
         return reply(out["kind"], out["answer"])
     if not results:
         return reply("error", "I could not back that up with a query. Please rephrase the question.")
     last, value = pick(out, results)
+    value = figure_not_name(question, last, value)
     cols, rows, chart = last["columns"], last["rows"], out["chart"]
     if chart:
         y = cols.index(chart["y"]) if chart["y"] in cols else None
@@ -331,7 +343,7 @@ def _answer(model, question, history, deadline):
                     reminded = True
                     steps += [step("model_output", r.output_text), step("user_input", "Run a query with run_sql first, then answer from its result.")]
                     continue
-                return finish(out, results)
+                return finish(out, results, question)
             except (json.JSONDecodeError, KeyError, TypeError):
                 log.warning("Reply did not match the format: %s", r.output_text[:300])
                 break

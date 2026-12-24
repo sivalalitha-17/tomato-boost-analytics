@@ -2,6 +2,8 @@
 
 Does Tomato's Boost ad product create new orders, or take credit for orders restaurants would have got anyway?
 
+**Live app:** https://tomato-boost-wi45.onrender.com (after a quiet spell, the first visit takes about a minute)
+
 **Start here:** the [2-page executive readout](app/static/executive-readout.pdf). The running app also serves it at `/static/executive-readout.pdf`.
 
 ## Run it

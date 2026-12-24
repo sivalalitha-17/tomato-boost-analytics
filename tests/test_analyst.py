@@ -86,6 +86,11 @@ def loop():
     script(("sql", ctr), ("sql", "select count(distinct city) from dim_city"),
            ("completed", json.dumps({"kind": "answer", "answer": "Ahmedabad is best.", "headline_column": None, "chart": None})))
     assert analyst.answer("q")["value"] == "Ahmedabad", "the name in the answer wins over a later check"
+    jaipur = "select city, restaurants from dim_city where city = 'Jaipur'"
+    script(("sql", jaipur), out(col="city"))
+    assert analyst.answer("How many restaurants are there in Jaipur?")["value"] == 120, "the figure, not the name in the question"
+    script(("sql", ctr), out(col="city"))
+    assert analyst.answer("Which is better on CTR, Ahmedabad or Delhi?")["value"] == "Ahmedabad"
     script(out(col="n"), ("sql", "select count(*) as n from dim_city"), out(col="n"))
     assert analyst.answer("q")["value"] == 9, "the model gets one reminder to run a query"
     script(out(col="n"), out(col="n"))

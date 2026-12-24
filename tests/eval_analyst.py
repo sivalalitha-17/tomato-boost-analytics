@@ -5,15 +5,13 @@ Runs 2 questions at a time to stay inside the free limits; set EVAL_WORKERS to c
     .venv/bin/python -m tests.eval_analyst                      in-process
     .venv/bin/python -m tests.eval_analyst https://my-app.com   against a deployed app
 """
-import json
 import os
 import sys
 import time
-import urllib.error
-import urllib.request
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
+import httpx
 import yaml
 
 from app import analyst, db
@@ -26,12 +24,8 @@ URL = sys.argv[1].rstrip("/") if len(sys.argv) > 1 else None
 def ask(q):
     if not URL:
         return analyst.answer(q)
-    req = urllib.request.Request(URL + "/api/ask", json.dumps({"question": q}).encode(), {"Content-Type": "application/json"})
-    try:
-        with urllib.request.urlopen(req, timeout=180) as r:
-            return json.load(r)
-    except urllib.error.HTTPError as e:
-        return json.load(e)
+    r = httpx.post(URL + "/api/ask", json={"question": q}, timeout=180)
+    return r.json()
 
 
 def gold(sql):

@@ -42,7 +42,7 @@ input[list] { width: 340px; }
 .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin-bottom: 16px; }
 .tile { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 14px 16px; }
 .tile .k { font-size: 13px; color: var(--ink-2); }
-.tile .v { font-size: 24px; font-weight: 650; line-height: 1.35; }
+.tile .v { font-size: 20px; font-weight: 650; line-height: 1.35; }
 .tile .d { font-size: 13px; color: var(--ink-2); }
 .chart { margin-top: 12px; position: relative; }
 .chart svg { display: block; width: 100%; overflow: visible; }
