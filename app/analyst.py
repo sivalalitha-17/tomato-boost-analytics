@@ -5,6 +5,7 @@ Gemini writes the SQL and the wording. The returned value is read from the query
 import json
 import logging
 import os
+import re
 import threading
 import time
 from collections import defaultdict, deque
@@ -248,6 +249,11 @@ def pick(out, results):
     return r, r["rows"][0][0] if r["rows"] else None
 
 
+def fix_rupees(text):
+    """Flash-Lite sometimes writes a long dash where the rupee sign belongs ("—6.57 lakh"), which looks negative."""
+    return re.sub(r"(?<!\S)—(?=\d[\d,.]*(?:[^\d,.%]|$))", "₹", text)
+
+
 def figure_not_name(question, result, value):
     """If the value only repeats a name from the question ("How many restaurants in Jaipur?"), use the figure beside it."""
     q = question.lower()
@@ -339,6 +345,7 @@ def _answer(model, question, history, deadline):
         if r.status == "completed" and r.output_text:
             try:
                 out = json.loads(r.output_text)
+                out["answer"] = fix_rupees(out["answer"])
                 if out["kind"] == "answer" and not results and not reminded:
                     reminded = True
                     steps += [step("model_output", r.output_text), step("user_input", "Run a query with run_sql first, then answer from its result.")]

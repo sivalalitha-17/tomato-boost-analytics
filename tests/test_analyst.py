@@ -152,6 +152,12 @@ def failures():
     analyst.call, analyst.MODELS, analyst._resting = real, models, {}
 
 
+def rupees():
+    assert analyst.fix_rupees("from —0 to —6.57 lakh, then —6,030.") == "from ₹0 to ₹6.57 lakh, then ₹6,030."
+    for same in ("down —6.03% on the week", "a dip — 5 cities fell", "weeks 9—16", "₹5 and -3"):
+        assert analyst.fix_rupees(same) == same, same
+
+
 def limit():
     analyst.PER_MINUTE, analyst.MAX_WAIT_S = 2, 1
     analyst.pace("m"), analyst.pace("m"), analyst.pace("other")
@@ -169,6 +175,7 @@ if __name__ == "__main__":
     guard()
     loop()
     failures()
+    rupees()
     limit()
     assert "incremental_roas" in analyst.build_system()
     print(f"analyst checks passed ({len(BAD)} unsafe queries blocked)")
