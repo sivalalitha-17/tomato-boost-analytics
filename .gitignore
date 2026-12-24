@@ -1,0 +1,9 @@
+.venv/
+__pycache__/
+.DS_Store
+.env
+data/
+warehouse/
+.env.*
+# The project brief is not ours to republish
+Overview.pdf

@@ -1,0 +1,72 @@
+# Generic tests. "unique" is the table's grain; its columns are also tested for nulls.
+tables:
+  stg_orders: {unique: [order_id]}
+  stg_ad_clicks: {unique: [click_id]}
+  stg_ad_impressions: {unique: [campaign_id, activity_date]}
+  stg_campaigns: {unique: [campaign_id]}
+  stg_restaurants: {unique: [restaurant_id]}
+  stg_sessions: {unique: [city, session_date, platform, app_version]}
+  stg_calendar: {unique: [city, calendar_date]}
+  dim_date:
+    unique: [date_day]
+    not_null: [week_number, week_start]
+  dim_city:
+    unique: [city]
+    not_null: [boost_launch_date, launch_wave]
+    accepted_values: {launch_wave: [early, late]}
+  dim_restaurant:
+    unique: [restaurant_id]
+    not_null: [restaurant_name, city, cuisine, rating, ran_boost]
+    relationships: {city: dim_city.city, campaign_id: dim_campaign.campaign_id}
+  dim_campaign:
+    unique: [campaign_id]
+    not_null: [restaurant_id, start_date, end_date, cpc_bid_inr, daily_budget_inr]
+    relationships: {restaurant_id: dim_restaurant.restaurant_id, city: dim_city.city}
+    accepted_values: {objective: [orders, visibility]}
+  fct_orders:
+    unique: [order_id]
+    not_null: [restaurant_id, city, order_ts, status, items_value_inr, discount_inr, is_attributed_24h]
+    relationships:
+      restaurant_id: dim_restaurant.restaurant_id
+      city: dim_city.city
+      order_date: dim_date.date_day
+      last_click_id: fct_ad_clicks.click_id
+    accepted_values:
+      status: [delivered, cancelled, payment_failed]
+      platform: [android, ios, web]
+      payment_method: [UPI, card, wallet, COD]
+  fct_ad_clicks:
+    unique: [click_id]
+    not_null: [campaign_id, restaurant_id, customer_id, city, click_ts, cost_inr, is_converted]
+    relationships:
+      campaign_id: dim_campaign.campaign_id
+      restaurant_id: dim_restaurant.restaurant_id
+      city: dim_city.city
+      click_date: dim_date.date_day
+    accepted_values: {platform: [android, ios, web]}
+  fct_campaign_day:
+    unique: [campaign_id, activity_date]
+    not_null: [impressions, viewable_impressions, clicks, spend_inr]
+    relationships:
+      campaign_id: dim_campaign.campaign_id
+      restaurant_id: dim_restaurant.restaurant_id
+      activity_date: dim_date.date_day
+  fct_sessions:
+    unique: [city, session_date, platform, app_version]
+    not_null: [sessions]
+    relationships: {city: dim_city.city, session_date: dim_date.date_day}
+  fct_city_day:
+    unique: [city, calendar_date]
+    not_null: [rain_mm, is_festival, sessions]
+    relationships: {city: dim_city.city, calendar_date: dim_date.date_day}
+  fct_restaurant_week:
+    unique: [restaurant_id, week_number]
+    not_null: [is_post_launch, ran_boost, delivered_orders, gmv_inr]
+    relationships: {restaurant_id: dim_restaurant.restaurant_id}
+  rpt_incrementality:
+    unique: [section, estimate]
+    not_null: [unit, value]
+    accepted_values: {unit: [orders, ratio, INR]}
+  rpt_week21:
+    unique: [section, item]
+    not_null: [unit, value]

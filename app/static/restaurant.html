@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Your Boost results – Tomato</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<header><div class="bar"><span class="brand">Tomato Boost</span>
+<nav aria-label="Main"><a href="/">Ads team</a><a href="/restaurant" aria-current="page">Restaurant view</a><a href="/ask">Ask</a></nav></div></header>
+<main>
+<form class="filters" id="pick">
+  <label>Restaurant <input name="q" list="names" autocomplete="off" placeholder="Search by name"></label>
+  <datalist id="names"></datalist>
+</form>
+<div id="content" aria-live="polite"></div>
+</main>
+<script type="module" src="/static/restaurant.js"></script>
+</body>
+</html>

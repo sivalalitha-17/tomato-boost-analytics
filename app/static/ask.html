@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ask the analyst – Tomato Ads</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<header><div class="bar"><span class="brand">Tomato Boost</span>
+<nav aria-label="Main"><a href="/">Ads team</a><a href="/restaurant">Restaurant view</a><a href="/ask" aria-current="page">Ask</a></nav></div></header>
+<main class="narrow">
+<h1>Ask about Boost</h1>
+<p class="sub">Answers come from the same data as the dashboards. An AI writes them, so check the SQL before a big decision.</p>
+<form class="ask" id="ask">
+  <label for="q" class="sr">Your question</label>
+  <input id="q" name="q" maxlength="1000" autocomplete="off" required placeholder="Which city has the highest CTR?">
+  <button type="submit">Ask</button>
+</form>
+<div class="examples" id="examples"></div>
+<div id="log" aria-live="polite"></div>
+</main>
+<script type="module" src="/static/ask.js"></script>
+</body>
+</html>

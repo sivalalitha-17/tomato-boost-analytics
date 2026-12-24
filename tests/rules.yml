@@ -1,0 +1,59 @@
+# Business-rule tests. Each query returns the number of failures; 0 passes.
+rules:
+  - name: no order lost in deduplication
+    sql: >
+      select abs((select count(distinct order_id) from read_csv('data/raw/orders.csv', header=true, all_varchar=true))
+      - (select count(*) from fct_orders))
+  - name: duplicate copies agree on value, status, time and restaurant
+    sql: >
+      select count(*) from (select order_id from read_csv('data/raw/orders.csv', header=true, all_varchar=true)
+      group by 1 having count(distinct (restaurant_id, order_ts, items_value_inr::double, discount_inr::double, status)) > 1)
+  - name: every click row is kept
+    sql: >
+      select abs((select count(*) from read_csv('data/raw/ad_clicks.csv', header=true, all_varchar=true))
+      - (select count(*) from fct_ad_clicks))
+  - name: order city matches restaurant city
+    sql: select count(*) from fct_orders o join dim_restaurant r using (restaurant_id) where o.city <> r.city
+  - name: under 0.1% of orders lack a customer
+    sql: select (avg((customer_id is null)::int) >= 0.001)::int from fct_orders
+  - name: one campaign per restaurant
+    sql: select count(*) from (select restaurant_id from dim_campaign group by 1 having count(*) > 1)
+  - name: click restaurant matches campaign restaurant
+    sql: select count(*) from fct_ad_clicks k join dim_campaign c using (campaign_id) where k.restaurant_id <> c.restaurant_id
+  - name: viewable impressions never exceed served
+    sql: select count(*) from fct_campaign_day where viewable_impressions > impressions
+  - name: clicks never exceed impressions
+    sql: select count(*) from fct_campaign_day where clicks > impressions
+  - name: no negative money
+    sql: select count(*) from fct_orders where items_value_inr <= 0 or discount_inr < 0 or net_items_value_inr < 0
+  - name: attributed click is 0-24h before the order, same customer and restaurant
+    sql: >
+      select count(*) from fct_orders o join fct_ad_clicks k on k.click_id = o.last_click_id
+      where o.is_attributed_24h and not (k.customer_id = o.customer_id and k.restaurant_id = o.restaurant_id
+      and k.click_ts <= o.order_ts and o.order_ts <= k.click_ts + interval 24 hour)
+  - name: spend reconciles, clicks to campaign-days
+    sql: select (abs((select sum(cost_inr) from fct_ad_clicks) - (select sum(spend_inr) from fct_campaign_day)) > 0.01)::int
+  - name: attributed GMV reconciles, orders to campaign-days
+    sql: >
+      select (abs((select sum(items_value_inr) from fct_orders where is_delivered and is_attributed_24h)
+      - (select sum(attributed_gmv_inr) from fct_campaign_day)) > 0.01)::int
+  - name: GMV reconciles, orders to city-days
+    sql: select (abs((select sum(items_value_inr) from fct_orders where is_delivered) - (select sum(gmv_inr) from fct_city_day)) > 0.01)::int
+  - name: GMV reconciles, orders to restaurant-weeks
+    sql: select (abs((select sum(items_value_inr) from fct_orders where is_delivered) - (select sum(gmv_inr) from fct_restaurant_week)) > 0.01)::int
+  - name: 26 full weeks
+    sql: select count(*) from (select week_number from dim_date group by 1 having count(*) <> 7) 
+  - name: panel is balanced (1,080 restaurants x 26 weeks)
+    sql: select abs((select count(*) from fct_restaurant_week) - 1080 * 26)
+  - name: incrementality intervals contain their estimates
+    sql: select count(*) from rpt_incrementality where not (ci_low <= value and value <= ci_high)
+  - name: no late-city spend during the control window
+    sql: >
+      select count(*) from fct_restaurant_week where launch_wave = 'late' and week_number <= 15 and spend_inr > 0
+  - name: week-21 parts add up to the total change
+    sql: >
+      select count(*) from (values ('vs_week_20'), ('vs_typical_week')) t(b)
+      where abs((select sum(value) from rpt_week21 where section = 'parts_' || b)
+      - (select value from rpt_week21 where section = 'change_' || b and item = 'gmv')) > 1
+  - name: Android 7.4.0 appears only in Kolkata
+    sql: select count(*) from fct_orders where app_version = '7.4.0' and city <> 'Kolkata'

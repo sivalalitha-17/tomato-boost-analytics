@@ -1,0 +1,139 @@
+# Semantic layer: the only place metrics are defined. The tests run every metric, and the AI analyst (M6) will read it.
+# Query shape: select <sql> from <table> where <filter>. Reasons for each choice: docs/decisions.md
+defaults:
+  currency: INR
+  timezone: Asia/Kolkata
+  week: "week_number 1-26 in dim_date, Monday to Sunday, week 1 starts 2026-04-06 (not ISO week numbers)"
+  attribution: "last click, same customer and same restaurant, order within 24 hours of the click"
+
+metrics:
+  gmv:
+    label: GMV
+    description: Item value of delivered orders, before discounts, excluding delivery fees.
+    table: fct_orders
+    sql: sum(items_value_inr)
+    filter: is_delivered
+    unit: INR
+    synonyms: [sales, order value, gross merchandise value]
+  net_revenue:
+    label: Net item revenue
+    description: Item value of delivered orders after discounts, excluding delivery fees.
+    table: fct_orders
+    sql: sum(net_items_value_inr)
+    filter: is_delivered
+    unit: INR
+  delivered_orders:
+    label: Delivered orders
+    description: Orders with status delivered.
+    table: fct_orders
+    sql: count(*)
+    filter: is_delivered
+    unit: orders
+  order_attempts:
+    label: Order attempts
+    description: All orders placed, whatever their final status.
+    table: fct_orders
+    sql: count(*)
+    unit: orders
+  aov:
+    label: Average order value
+    description: GMV divided by delivered orders.
+    table: fct_orders
+    sql: avg(items_value_inr)
+    filter: is_delivered
+    unit: INR
+    synonyms: [average order value, basket size]
+  cancellation_rate:
+    label: Cancellation rate
+    description: Cancelled orders divided by all order attempts.
+    table: fct_orders
+    sql: avg((status = 'cancelled')::int)
+    unit: ratio
+  payment_failure_rate:
+    label: Payment failure rate
+    description: Orders that failed at payment divided by all order attempts.
+    table: fct_orders
+    sql: avg((status = 'payment_failed')::int)
+    unit: ratio
+  ad_spend:
+    label: Ad spend
+    description: What restaurants paid for Boost clicks. Every billed click counts.
+    table: fct_campaign_day
+    sql: sum(spend_inr)
+    unit: INR
+    synonyms: [boost spend, ad revenue]
+  impressions:
+    label: Impressions
+    description: Served impressions.
+    table: fct_campaign_day
+    sql: sum(impressions)
+    unit: impressions
+  clicks:
+    label: Clicks
+    description: Boost clicks.
+    table: fct_campaign_day
+    sql: sum(clicks)
+    unit: clicks
+  ctr:
+    label: CTR
+    description: Clicks divided by served impressions. Always a ratio of sums, never an average of daily rates.
+    table: fct_campaign_day
+    sql: sum(clicks) / sum(impressions)
+    unit: ratio
+    synonyms: [click-through rate]
+  viewable_ctr:
+    label: Viewable CTR
+    description: Clicks divided by viewable impressions. Use only when "viewable" is asked for.
+    table: fct_campaign_day
+    sql: sum(clicks) / sum(viewable_impressions)
+    unit: ratio
+  conversion_rate:
+    label: Click conversion rate
+    description: Share of clicks followed by at least one attributed delivered order within 24 hours.
+    table: fct_campaign_day
+    sql: sum(converted_clicks) / sum(clicks)
+    unit: ratio
+    synonyms: [CVR, click to order rate]
+  attributed_orders:
+    label: Attributed orders
+    description: Delivered orders attributed to a Boost click.
+    table: fct_campaign_day
+    sql: sum(attributed_orders)
+    unit: orders
+  roas:
+    label: ROAS (naive, attributed)
+    description: Attributed GMV divided by ad spend. This is the sales figure. It does not show what Boost caused.
+    table: fct_campaign_day
+    sql: sum(attributed_gmv_inr) / sum(spend_inr)
+    unit: ratio
+    synonyms: [return on ad spend, naive ROAS, sales ROAS]
+  net_roas:
+    label: Net ROAS
+    description: Attributed item value after discounts, divided by ad spend.
+    table: fct_campaign_day
+    sql: sum(attributed_net_revenue_inr) / sum(spend_inr)
+    unit: ratio
+  cpc:
+    label: Cost per click
+    description: Ad spend divided by clicks.
+    table: fct_campaign_day
+    sql: sum(spend_inr) / sum(clicks)
+    unit: INR
+  incremental_roas:
+    label: Incremental ROAS
+    description: >
+      GMV that would not have happened without Boost, divided by ad spend. A causal estimate from the
+      staggered rollout (docs/incrementality.md), measured on early cities in weeks 9-16. It is one overall
+      figure with a confidence interval (ci_low, ci_high): it cannot be split by city, week or restaurant.
+    table: rpt_incrementality
+    sql: max(value)
+    filter: section = 'main' and estimate = 'incremental_roas'
+    unit: ratio
+    synonyms: [iROAS, true ROAS]
+  incremental_orders:
+    label: Incremental orders
+    description: Extra delivered orders caused by Boost in the four early cities in weeks 9-16. Same limits as incremental ROAS.
+    table: rpt_incrementality
+    sql: max(value)
+    filter: section = 'main' and estimate = 'incremental_orders'
+    unit: orders

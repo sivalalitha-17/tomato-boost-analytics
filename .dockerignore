@@ -1,0 +1,7 @@
+*
+!app
+!semantic
+!docs/data_dictionary.md
+!serving/tomato.duckdb
+!requirements-app.txt
+**/__pycache__

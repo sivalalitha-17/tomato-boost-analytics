@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Boost performance – Tomato Ads</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<header><div class="bar"><span class="brand">Tomato Boost</span>
+<nav aria-label="Main"><a href="/" aria-current="page">Ads team</a><a href="/restaurant">Restaurant view</a><a href="/ask">Ask</a></nav></div></header>
+<main>
+<h1>Boost performance</h1>
+<p class="sub">Spend and credited orders are shown by click date. Data runs to 4 October 2026.</p>
+<form class="filters" id="filters">
+  <label>From week <select name="week_from"></select></label>
+  <label>To week <select name="week_to"></select></label>
+  <label>City <select name="city"><option value="">All cities</option></select></label>
+  <label>Cuisine <select name="cuisine"><option value="">All cuisines</option></select></label>
+  <label>Compare by <select name="metric"></select></label>
+</form>
+<div id="content" aria-live="polite"></div>
+</main>
+<script type="module" src="/static/ads.js"></script>
+</body>
+</html>
