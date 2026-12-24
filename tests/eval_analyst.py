@@ -1,9 +1,12 @@
-"""Ask the real analyst the 20 test questions and write docs/analyst_accuracy.md. Uses the API, so it costs money.
+"""Ask the real analyst the 20 test questions and write docs/analyst_accuracy.md. Uses your Gemini quota.
+
+Runs 2 questions at a time to stay inside the free limits; set EVAL_WORKERS to change that.
 
     .venv/bin/python -m tests.eval_analyst                      in-process
     .venv/bin/python -m tests.eval_analyst https://my-app.com   against a deployed app
 """
 import json
+import os
 import sys
 import time
 import urllib.error
@@ -54,6 +57,7 @@ def run(item):
     want_kind = item.get("expect", "answer")
     want = [gold(item[k]) for k in ("gold", "also") if k in item]
     ok = r["kind"] == want_kind and (not want or any(matches(r["value"], w) for w in want))
+    print("ok   " if ok else "WRONG", f"{time.time() - t:4.0f}s", r.get("model"), item["q"], flush=True)
     return {**item, "ok": ok, "want": want[0] if want else want_kind, "got": r, "secs": time.time() - t}
 
 
@@ -63,17 +67,19 @@ def cell(v):
 
 
 def main():
-    with ThreadPoolExecutor(4) as pool:
+    with ThreadPoolExecutor(int(os.environ.get("EVAL_WORKERS", 2))) as pool:
         res = list(pool.map(run, QUESTIONS))
     if all(r["got"]["kind"] == "error" for r in res):
         sys.exit("Every question failed, so nothing was written: " + res[0]["got"]["answer"])
     good, secs = sum(r["ok"] for r in res), sorted(r["secs"] for r in res)
+    models = " and ".join(f"`{m}`" for m in sorted({r["got"].get("model", "no model") for r in res}))
     lines = ["# AI analyst accuracy", "",
              f"**{good} of {len(res)} correct** on the questions in [`analyst_questions.yml`](../tests/analyst_questions.yml), "
-             f"run on {time.strftime('%d %B %Y')} with `{analyst.MODEL}` at {analyst.EFFORT} effort. "
+             f"run on {time.strftime('%d %B %Y')} with {models} at the {analyst.THINKING} thinking level. "
              f"Half the answers took under {secs[len(secs) // 2]:.0f} seconds; the slowest took {secs[-1]:.0f}.", "",
              "A number is correct if it is within 0.5% of a value from hand-written SQL. The other questions check that the analyst "
              "asks when a question is unclear and refuses what it should.", "",
+             "These questions were also used to improve the analyst, so expect a somewhat lower score on new ones.", "",
              "| # | Question | Expected | Got | Correct |", "|---|---|---|---|---|"]
     for i, r in enumerate(res, 1):
         got = r["got"]["value"] if r["got"]["kind"] == "answer" else r["got"]["kind"]

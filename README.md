@@ -29,10 +29,10 @@ The app reads `serving/tomato.duckdb`, which `build.py` exports after all tests 
 
 ## AI analyst
 
-http://localhost:8017/ask answers questions in plain English with the figure, a chart and the SQL. Create a file called `.env` in this folder with your Claude API key:
+http://localhost:8017/ask answers questions in plain English with the figure, a chart and the SQL. Create a file called `.env` in this folder with your Gemini API key (create one free in [Google AI Studio](https://aistudio.google.com/api-keys)):
 
 ```
-ANTHROPIC_API_KEY=your-key
+GEMINI_API_KEY=your-key
 ```
 
 `POST /api/ask` with `{"question": "..."}` returns `answer`, `value` and `sql` (plus `kind`, `columns`, `rows` and `chart` for the page).
@@ -40,6 +40,7 @@ ANTHROPIC_API_KEY=your-key
 - **Semantic layer:** the model gets the metric definitions in `semantic/metrics.yml` and the data dictionary, not free rein over formulas.
 - **Real figures:** `value` is read from the query result, never typed by the model. An answer with no query behind it is not returned.
 - **Read-only, twice:** a SQL parser allows only a single SELECT on known tables, and the database is opened read-only with file and network access off.
+- **Free-tier models:** it uses Gemini 3.5 Flash-Lite, then 3.1 Flash-Lite, then Helium when one is busy or out of quota. Answers can take over 30 seconds at busy times. Set `ANALYST_MODELS` to change them. See the [accuracy report](docs/analyst_accuracy.md).
 - **Limits:** 30 questions a minute per visitor and 1,000 a day in total. Change them with `ASK_PER_MINUTE` and `ASK_PER_DAY`.
 
 | Command | What it does |
@@ -49,7 +50,7 @@ ANTHROPIC_API_KEY=your-key
 
 ## Deploy
 
-The `Dockerfile` runs the dashboards and the analyst together. Set `ANTHROPIC_API_KEY` as a secret on the host; never commit it. The app listens on `$PORT`, or 7860 if that is not set. `serving/tomato.duckdb` must be in the repo, because the app ships with it.
+The `Dockerfile` runs the dashboards and the analyst together. Set `GEMINI_API_KEY` as a secret on the host; never commit it. The app listens on `$PORT`, or 7860 if that is not set. `serving/tomato.duckdb` must be in the repo, because the app ships with it.
 
 ## Where things are
 
