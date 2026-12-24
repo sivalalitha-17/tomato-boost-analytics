@@ -14,7 +14,7 @@ from sqlglot import exp
 DB = Path(__file__).resolve().parent.parent / "serving" / "tomato.duckdb"
 con = duckdb.connect(str(DB), read_only=True, config={
     "enable_external_access": "false", "autoinstall_known_extensions": "false",
-    "autoload_known_extensions": "false", "memory_limit": "384MB", "threads": "2", "lock_configuration": "true"})
+    "autoload_known_extensions": "false", "memory_limit": "200MB", "threads": "2", "lock_configuration": "true"})
 TABLES = {r[0] for r in con.execute("select table_name from duckdb_tables()").fetchall()}
 TABLE_FUNCTIONS = {"range", "generate_series", "unnest"}
 MAX_ROWS, TIMEOUT_S = 200, 15

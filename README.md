@@ -50,6 +50,8 @@ GEMINI_API_KEY=your-key
 
 ## Deploy
 
+[Deploy to Render](https://render.com/deploy?repo=https://github.com/sivalalitha-17/tomato-boost-analytics) uses `render.yaml` and the free plan, and asks for `GEMINI_API_KEY`. The free plan sleeps after 15 minutes without visitors, and the next visit takes about a minute.
+
 The `Dockerfile` runs the dashboards and the analyst together. Set `GEMINI_API_KEY` as a secret on the host; never commit it. The app listens on `$PORT`, or 7860 if that is not set. `serving/tomato.duckdb` must be in the repo, because the app ships with it.
 
 ## Where things are

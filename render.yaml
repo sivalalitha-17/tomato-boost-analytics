@@ -1,0 +1,11 @@
+# Render Blueprint: runs the dashboards and the AI analyst on the free plan.
+services:
+  - type: web
+    name: tomato-boost
+    runtime: docker
+    plan: free
+    region: singapore
+    healthCheckPath: /health
+    envVars:
+      - key: GEMINI_API_KEY
+        sync: false  # Render asks for the value; never commit it
